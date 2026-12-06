@@ -23,26 +23,21 @@ jobs:
           distribution: 'temurin'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Build Release APK
+        run: gradle assembleRelease
+
+      - name: Sign APK with temporary keystore
         run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease
+          keytool -genkey -v -keystore temp.keystore -alias purple -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=PurpleTV, OU=Dev, O=Mod, L=City, S=State, C=RU"
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
+          UNSIGNED_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          $BUILD_TOOLS/zipalign -v -p 4 "$UNSIGNED_APK" aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks temp.keystore --ks-pass pass:123456 --key-pass pass:123456 --out PurpleTV-ReVive-signed.apk aligned.apk
 
-      - name: Sign APK
-        uses: r0adkll/sign-android-release@v1
-        id: sign_app
-        with:
-          releaseDirectory: xposed/app/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: key0
-          keyStorePassword: password
-          keyPassword: password
-        continue-on-error: true
-
-      - name: Upload APK
+      - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
           name: PurpleTV-ReVive-APK
-          path: xposed/app/build/outputs/apk/release/*.apk
+          path: xposed/PurpleTV-ReVive-signed.apk
