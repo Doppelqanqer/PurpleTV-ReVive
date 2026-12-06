@@ -96,7 +96,9 @@ object EmoteHooks {
                         .onFailure { log("chat feed error: $it") }
                     runCatching { ChatTranslate.onLine(param.result, param.args) }
                         .onFailure { log("chat translate error: $it") }
-                }
+                                            runCatching { ChatImages.onLine(param.result, param.args) }
+                        .onFailure { log("chat images error: $it") }
+                        }
                 // Last: the deleted-message carrier captures the finished body, and rides a slot
                 // that ChatIdentity rewrites wholesale, so anything earlier would be dropped.
                 runCatching { ChatLineStyle.plantOriginal(param.result) }
